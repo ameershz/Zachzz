@@ -15,17 +15,24 @@ jobs:
           node-version: '22'
       - name: Unzip project
         run: unzip -oq *.zip
+      - name: Find project folder
+        run: |
+          if [ -f package.json ]; then echo "PROJ=." >> $GITHUB_ENV;
+          elif [ -f mining-game-capacitor/package.json ]; then echo "PROJ=mining-game-capacitor" >> $GITHUB_ENV;
+          else echo "package.json not found"; ls -la; exit 1; fi
       - name: Install dependencies
-        working-directory: mining-game-capacitor
+        working-directory: ${{ env.PROJ }}
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Install Android SDK 37
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" "build-tools;37.0.0" || true
       - name: Build debug APK
-        working-directory: mining-game-capacitor/android
-        run: ./gradlew assembleDebug --no-daemon
+        working-directory: ${{ env.PROJ }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: mining-depths-apk
-          path: mining-game-capacitor/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJ }}/android/app/build/outputs/apk/debug/app-debug.apk
